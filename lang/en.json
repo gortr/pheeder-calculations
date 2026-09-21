@@ -1,0 +1,153 @@
+{
+  "PHEEDER": {
+    "Settings": {
+      "Debug": {
+        "Name": "Debug Logging",
+        "Hint": "Write detailed diagnostic output from The Pheeder Codex to the browser console. Leave off during normal play."
+      },
+      "CoverEnabled": {
+        "Name": "Cover Calculator: Enable",
+        "Hint": "Turn the cover calculator on or off for this world. When off, no cover keybinding, chat reports, or configuration fields are added."
+      },
+      "CoverMode": {
+        "Name": "Cover Calculator: Calculation Mode",
+        "Hint": "Center: lines are drawn from the center of the attacker's space (faster). Corner: every corner of the attacker's space is tried and the best one is used (more detailed tactical results)."
+      },
+      "CoverWallRestriction": {
+        "Name": "Cover Calculator: Walls That Block",
+        "Hint": "Which wall restriction determines whether a wall provides cover. Sight treats windows and other see-through walls as open. Movement treats any wall a creature cannot walk through as solid.",
+        "Sight": "Walls that block sight",
+        "Move": "Walls that block movement"
+      },
+      "CoverTokens": {
+        "Name": "Cover Calculator: Creatures Provide Cover",
+        "Hint": "Other creatures between the attacker and the target can provide cover. Dead or defeated creatures never do. GM-hidden creatures block in GM checks but never appear in a player's check."
+      },
+      "CoverTokenDefault": {
+        "Name": "Cover Calculator: Default Creature Cover",
+        "Hint": "The cover a creature provides unless its token is configured otherwise."
+      },
+      "CoverTiles": {
+        "Name": "Cover Calculator: Tiles Provide Cover",
+        "Hint": "Tiles configured with a cover level provide cover. Tiles without a cover setting never do."
+      },
+      "CoverCardEnabled": {
+        "Name": "Cover Calculator: Show Cover on Attack Cards",
+        "Hint": "Show each target's cover on the attack's activity card (the card with the Attack and Damage buttons)."
+      },
+      "CoverCardShowNone": {
+        "Name": "Cover Calculator: Show No Cover on Attack Cards",
+        "Hint": "Also show targets without cover, which confirms that cover was checked. GMs always see every target."
+      },
+      "CoverOverrideControls": {
+        "Name": "Cover Calculator: GM Cover Overrides",
+        "Hint": "Let GMs change the cover of each target on attack cards and cover reports. An attack card override is a ruling on the physical cover for that attack only; the attacker's ignore-cover still applies."
+      },
+      "CoverChatVisibility": {
+        "Name": "Cover Calculator: Report Visibility",
+        "Hint": "Who can see the cover reports you create.",
+        "GM": "Me and the GM",
+        "Self": "Only me",
+        "Public": "Everyone"
+      },
+      "CoverCheckOnTarget": {
+        "Name": "Cover Calculator: Check When Targeting",
+        "Hint": "Check cover automatically whenever you target a token, without pressing the cover key."
+      },
+      "NativeAttackCover": {
+        "Name": "Apply Cover to dnd5e Attack Results (Experimental)",
+        "Hint": "Without Midi-QOL: include each target's cover in the hit/miss shown on dnd5e's attack roll card (the target's AC for that attack only; the roll itself is unchanged). dnd5e itself still shows total cover as a hit, so read the cover section for total cover. Has no effect while Midi-QOL is active."
+      },
+      "MidiIntegration": {
+        "Name": "Midi-QOL Integration (Experimental)",
+        "Hint": "When Midi-QOL is active, apply this module's cover to Midi attack hit checks: +2 or +5 AC per target, and total cover as an automatic miss. Set Midi-QOL's own 'Calculate Cover' option to None, or this integration stays inactive to avoid stacking cover. Ignored when Midi-QOL is not active."
+      },
+      "CoverDebugDraw": {
+        "Name": "Cover Calculator: Draw Cover Lines",
+        "Hint": "Draw the lines tested by each cover check on the canvas, colored by what blocked them. For troubleshooting only."
+      }
+    },
+    "Keybindings": {
+      "CoverCheck": {
+        "Name": "Check Cover",
+        "Hint": "Check cover from your controlled tokens to your targets, or to the hovered token if nothing is targeted."
+      },
+      "CoverClearDebug": {
+        "Name": "Clear Cover Lines",
+        "Hint": "Remove cover lines drawn by the Draw Cover Lines setting."
+      }
+    },
+    "Midi": {
+      "Conflict": "The Pheeder Codex: Midi-QOL's 'Calculate Cover' is set to '{value}'. To avoid stacking cover, The Pheeder Codex is not adding cover to Midi attacks. Set Midi-QOL → Workflow Settings → Workflow tab → Calculate Cover to None to use The Pheeder Codex instead, or turn off The Pheeder Codex's Midi-QOL Integration setting.",
+      "WallsBlockRange": "The Pheeder Codex: Midi-QOL's 'Walls block ranged attacks' is '{value}'. Midi's separate wall check can disagree with The Pheeder Codex's cover. Recommended: Midi-QOL → Workflow Settings → 'Walls block ranged attacks' → None.",
+      "Unsupported": "The Pheeder Codex: Midi-QOL version {version} is not supported by the Midi-QOL integration. Cover is not applied to Midi attacks; the cover key and reports still work."
+    },
+    "Cover": {
+      "Level": {
+        "None": "No Cover",
+        "Half": "Half Cover",
+        "ThreeQuarters": "Three-Quarters Cover",
+        "Total": "Total Cover"
+      },
+      "Mode": {
+        "center": "Center",
+        "corner": "Corner"
+      },
+      "Blocker": {
+        "Wall": "Wall",
+        "Tile": "Tile",
+        "Token": "Creature",
+        "Obstruction": "Obstruction"
+      },
+      "UnknownCreature": "a creature",
+      "Reason": {
+        "Detected": "{level} detected.",
+        "Ignored": "{detected} detected, but the attacker ignores cover up to {ignored}."
+      },
+      "Error": {
+        "NoCanvas": "Cover cannot be checked: no scene is currently displayed.",
+        "NoAttacker": "Cover check: select the token you are attacking from, or assign a character to your user.",
+        "NoTarget": "Cover check: target a token (or hover over one) to check its cover.",
+        "SameToken": "Cover check: the attacker and target must be different tokens.",
+        "TooManyPairs": "Cover check: too many attacker and target combinations. Only the first {max} were checked.",
+        "Failed": "Cover check from {attacker} to {target} failed. See the browser console for details."
+      },
+      "Card": {
+        "Automatic": "Automatic",
+        "Bonus": "{bonus} AC",
+        "AC": "AC {base} → {effective}",
+        "GMTag": "GM",
+        "Calculated": "Calculated: {level}",
+        "IgnoreNote": "{basis}, ignored: the attacker ignores cover up to {ignored}.",
+        "OverrideTooltip": "Cover for this target on this attack. Automatic uses the current geometry; any other choice is your ruling on the physical cover (the attacker's ignore-cover still applies)."
+      },
+      "Report": {
+        "Title": "Cover Check",
+        "GMOverride": "GM override",
+        "Calculated": "Calculated",
+        "Detected": "Detected",
+        "AttackerIgnores": "attacker ignores up to",
+        "Source": "Source",
+        "OverrideTooltip": "Set this cover level. Click the active level again to return to the calculated result.",
+        "Diagnostics": "Details",
+        "HiddenTag": "hidden",
+        "Mode": "Mode",
+        "Rays": "Lines tested: {tested}, blocked: {blocked}",
+        "Duration": "Calculated in {ms} ms"
+      },
+      "Config": {
+        "Legend": "Cover (The Pheeder Codex)",
+        "Provides": "Provides Cover",
+        "WallHint": "Default: a wall that blocks the configured restriction provides total cover. Choose a lower level for low walls, or No Cover to ignore this wall.",
+        "TileHint": "Tiles only provide cover when a level is chosen here.",
+        "TokenHint": "The cover this creature provides to others. Default uses the world setting. Choose No Cover to exclude this token entirely (for example, a corpse token). Dead or defeated creatures never provide cover, whatever is chosen here.",
+        "Ignores": "Ignores Cover",
+        "IgnoreHint": "When this creature attacks, cover up to and including this level is treated as no cover. Can also be set on the actor with an Active Effect.",
+        "DefaultWall": "Default (Total Cover)",
+        "DefaultTile": "Default (No Cover)",
+        "DefaultToken": "Default (World Setting)",
+        "DefaultIgnore": "Default (Ignores None)"
+      }
+    }
+  }
+}

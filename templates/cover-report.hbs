@@ -1,0 +1,47 @@
+<div class="pheeder-cover-report">
+  <h3 class="pheeder-cover-title">
+    <i class="fa-solid fa-shield-halved" inert></i> {{localize "PHEEDER.Cover.Report.Title"}}
+  </h3>
+  {{#each entries as |entry|}}
+  <section class="pheeder-cover-entry" data-index="{{entry.index}}">
+    <div class="pheeder-cover-pair">
+      <span class="pheeder-cover-attacker">{{entry.attacker}}</span>
+      <i class="fa-solid fa-arrow-right" inert></i>
+      <span class="pheeder-cover-target">{{entry.target}}</span>
+    </div>
+    <div class="pheeder-cover-level level-{{entry.levelClass}}">
+      {{entry.effectiveLabel}}
+      {{#if entry.overridden}}
+      <span class="pheeder-cover-tag">{{localize "PHEEDER.Cover.Report.GMOverride"}}</span>
+      {{/if}}
+    </div>
+    {{#if entry.overridden}}
+    <div class="pheeder-cover-detail">{{localize "PHEEDER.Cover.Report.Calculated"}}: {{entry.calculatedLabel}}</div>
+    {{/if}}
+    {{#if entry.ignoredCover}}
+    <div class="pheeder-cover-detail">
+      {{localize "PHEEDER.Cover.Report.Detected"}}: {{entry.detectedLabel}}
+      &mdash; {{localize "PHEEDER.Cover.Report.AttackerIgnores"}} {{entry.ignoredLabel}}
+    </div>
+    {{/if}}
+    {{#if entry.sources}}
+    <div class="pheeder-cover-detail">{{localize "PHEEDER.Cover.Report.Source"}}: {{entry.sources}}</div>
+    {{/if}}
+    {{#if entry.showControls}}
+    <div class="pheeder-cover-controls pheeder-gm-only">
+      {{#each entry.buttons as |button|}}
+      <button type="button" class="{{#if button.active}}active{{/if}}" data-pheeder-action="cover-override"
+              data-index="{{entry.index}}" data-level="{{button.level}}"
+              data-tooltip="PHEEDER.Cover.Report.OverrideTooltip">{{button.label}}</button>
+      {{/each}}
+    </div>
+    {{/if}}
+    <details class="pheeder-cover-diagnostics pheeder-gm-only">
+      <summary>{{localize "PHEEDER.Cover.Report.Diagnostics"}}</summary>
+      <div>{{localize "PHEEDER.Cover.Report.Mode"}}: {{entry.modeLabel}}</div>
+      <div>{{localize "PHEEDER.Cover.Report.Rays" tested=entry.raysTested blocked=entry.raysBlocked}}</div>
+      <div>{{localize "PHEEDER.Cover.Report.Duration" ms=entry.durationMs}}</div>
+    </details>
+  </section>
+  {{/each}}
+</div>

@@ -1,0 +1,49 @@
+{
+  "id": "pheeder-calculations",
+  "title": "The Pheeder Codex",
+  "description": "Combat Tools & Creature Aides for D&D 5e. Cover calculation with walls, tiles and creatures, with GM override, for Foundry VTT v13 and dnd5e.",
+  "version": "0.1.0",
+  "authors": [
+    {
+      "name": "Rygol Gosan",
+      "email": "rygol@protonmail.com",
+      "discord": "Rygol",
+      "flags": {}
+    }
+  ],
+  "compatibility": {
+    "minimum": "13.351",
+    "verified": "13.351"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "5.3.3",
+          "verified": "5.3.3"
+        }
+      }
+    ]
+  },
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/pheeder-codex.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "url": "",
+  "manifest": "",
+  "download": "",
+  "license": "LICENSE",
+  "readme": "README.md",
+  "changelog": "CHANGELOG.md"
+}
