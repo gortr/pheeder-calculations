@@ -225,9 +225,10 @@ export function canSeeTargetAc({ isGM, attackRollVisibility, ownsTarget }) {
  * @param {object} options
  * @param {boolean} options.showNone   Show rows whose effective cover is None.
  * @param {boolean} options.showAc     The viewer may see the target's AC (`canSeeTargetAc`).
+ * @param {string|null} [options.totalCoverEnforcement]  "block", "autoMiss", or null when nothing enforces it.
  * @returns {object|null}  Null if the row should not be shown.
  */
-export function presentEntry(resolved, { showNone, showAc }) {
+export function presentEntry(resolved, { showNone, showAc, totalCoverEnforcement = null }) {
   if ( (resolved.level === COVER.NONE) && !showNone && !resolved.ignoreApplied && (resolved.override === null) ) {
     return null;
   }
@@ -245,6 +246,8 @@ export function presentEntry(resolved, { showNone, showAc }) {
     ac,
     overridden: resolved.source === COVER_SOURCES.OVERRIDE,
     ignoreApplied: resolved.ignoreApplied,
-    detected: resolved.detected
+    detected: resolved.detected,
+    // Total cover replaces the AC line with a state line, but only when an integration actually enforces it.
+    totalCoverState: total ? totalCoverEnforcement : null
   };
 }

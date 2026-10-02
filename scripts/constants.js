@@ -43,6 +43,7 @@ export const SETTINGS = Object.freeze({
   COVER_WALL_RESTRICTION: "cover.wallRestriction",
   COVER_TOKENS: "cover.tokens",
   COVER_TOKEN_DEFAULT: "cover.tokenDefault",
+  COVER_CREATURE_SIZE: "cover.creatureSize",
   COVER_TILES: "cover.tiles",
   COVER_CHECK_ON_TARGET: "cover.checkOnTarget",
   COVER_CHAT_VISIBILITY: "cover.chatVisibility",

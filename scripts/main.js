@@ -33,7 +33,7 @@ Hooks.once("init", () => {
     // claims attack resolution when active; the native adapter then only refreshes when Midi is not handling it,
     // and never adjusts roll targets while Midi-QOL is active (Midi copies them into its workflow).
     MidiQOLIntegration.register();
-    Dnd5eAttackIntegration.register({ adjustRollTargets: !MidiQOLIntegration.isActive() });
+    Dnd5eAttackIntegration.register({ midiActive: MidiQOLIntegration.isActive() });
   }
 
   game.modules.get(MODULE_ID).api = buildApi({ coverEnabled });

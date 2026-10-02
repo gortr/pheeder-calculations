@@ -31,6 +31,29 @@ export function attackResolutionOwner() {
   return attackOwner;
 }
 
+/** How total cover is enforced for attacks: "block" (native dnd5e), "autoMiss" (Midi-QOL), or null (not). */
+export const TOTAL_COVER_ENFORCEMENT = Object.freeze({ BLOCK: "block", AUTO_MISS: "autoMiss" });
+
+let totalCoverEnforcer = () => null;
+
+/**
+ * The active attack integration registers how it enforces total cover, so the card can say so truthfully
+ * without importing any integration.
+ * @param {() => (string|null)} enforcer
+ */
+export function setTotalCoverEnforcer(enforcer) {
+  totalCoverEnforcer = enforcer;
+}
+
+/** @returns {string|null} */
+export function totalCoverEnforcement() {
+  try {
+    return totalCoverEnforcer() ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /* -------------------------------------------- */
 /*  Reading                                     */
 /* -------------------------------------------- */

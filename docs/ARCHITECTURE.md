@@ -2,12 +2,12 @@
 
 ## Layout
 
-The module ID is currently `pheeder-calculations`, matching the folder name as Foundry requires. The planned final ID, folder, and repository name is `pheeder-codex`. To switch, change `id` in `module.json` and `MODULE_ID` in `scripts/constants.js`, rename the folder, and update the docs. Existing world flags are stored under the old ID and would not carry over automatically.
+The module ID is `pheeder-calculations`, the same as the folder and repository name, as Foundry requires. It is permanent: world flags and settings are stored under it. "The Pheeder Codex" is the display title only.
 
 ```text
 module.json
 lang/en.json
-styles/pheeder-codex.css
+styles/pheeder-calculations.css
 templates/cover-report.hbs
 scripts/
   main.js              entry point (init lifecycle)
@@ -35,7 +35,9 @@ scripts/
     context-service.js Foundry: build/refresh/persist Cover Contexts on usage cards; GM override; attack ownership
     activity-card.js   Foundry: create the context with the usage card; render it on the card; GM override select
   integrations/
-    dnd5e-attack.js    Foundry: native dnd5e attack adapter (refresh before roll; optional hit/miss descriptors)
+    dnd5e-attack-rules.js PURE: native result states, dnd5e hit/miss rule, total-cover plan, visibility view
+    dnd5e-attack.js    Foundry: native dnd5e attack adapter (refresh, cancel all-total attacks, hit/miss descriptors,
+                       blocked rows)
     midi-qol-rules.js  PURE: Midi version support, conflict detection, descriptor AC adjustment
     midi-qol.js        Foundry: optional Midi-QOL adapter (hooks only; uses the cover API, never the reverse)
 tests/                 node:test unit tests for the pure files
@@ -65,7 +67,9 @@ No `setup`/`ready` work is needed yet.
 | `canvasTearDown` | `cover/debug-draw.js` | Remove debug drawing |
 | `dnd5e.preCreateUsageMessage` | `cover/activity-card.js` | Attach the initial Cover Context to attack usage cards |
 | `dnd5e.renderChatMessage` | `cover/activity-card.js` | Render the context on the card (read-only) |
-| `dnd5e.preRollAttackV2` | `integrations/dnd5e-attack.js` | Refresh the context before a native roll; optional roll-target AC |
+| `dnd5e.preRollAttackV2` | `integrations/dnd5e-attack.js` | Refresh the context before a native roll. With native evaluation: cancel all-total attacks (`return false`), raise non-total descriptor AC, flag blocked targets |
+| `dnd5e.rollAttackV2` | `integrations/dnd5e-attack.js` | Debug-only evaluation log |
+| `dnd5e.renderChatMessage` | `integrations/dnd5e-attack.js` | Mark blocked targets in dnd5e's targets tray |
 | `midi-qol.preCheckHits` | `integrations/midi-qol.js` | Refresh the context, then per-target cover → target descriptor AC (only when the integration is active) |
 | `midi-qol.hitsChecked` | `integrations/midi-qol.js` | dnd5e cover icon in Midi's hit display |
 
@@ -77,9 +81,10 @@ All flags live under `flags.pheeder-calculations`. Keys are defined once in `con
 
 | Key | Document | Values | Meaning |
 |---|---|---|---|
-| `cover.value` | Wall, Tile, Token (and prototype token) | 0-3 or unset | Cover this object provides. Unset = default (wall: total, tile: none, token: world setting). On tokens, 0 also excludes the creature from cover. It can never make a dead or defeated creature provide cover |
+| `cover.value` | Wall, Tile, Token (and prototype token) | 0-3 or unset | Cover this object provides. Unset = default (wall: total, tile: none, token: world setting). On tokens, 0 also excludes the creature from cover, and any explicit level overrides the creature size rule. It can never make a dead or defeated creature provide cover |
 | `cover.ignore` | Token, Actor | 0-3 or unset | Highest cover level ignored when this creature attacks. The effective value is the max of token and actor |
 | `coverReport` | ChatMessage | object | Serialized report entries (names, levels, override) |
+| `nativeAttack` | ChatMessage (dnd5e attack roll) | `{blocked: [actorUuid]}` | Targets of that roll blocked by effective total cover (native evaluation only). Actor UUIDs are already in `flags.dnd5e.targets`; no AC or blocker data |
 | `coverContext` | ChatMessage (dnd5e usage card) | object | Cover Context: `{version, activityUuid, attackerTokenUuid, targets: [{targetTokenUuid, targetActorUuid, detected, ignored, baseAC, existingCoverBonus, override}]}`. No blocker identities |
 
 Nothing is written to `system` data.

@@ -78,11 +78,19 @@ Setup: A, B and T in a straight line (`A B T`), Center mode, **Debug Logging** o
 | E16 | Maximum exhaustion | Set B's exhaustion to the maximum level | No Cover (dnd5e's max exhaustion implies Dead) |
 | E17 | Diagnostics | `api.cover.calculate(A, T).diagnostics` with debug on | `excludedCreatures` lists C or B with reason codes. Absent with debug off |
 | E18 | API | `api.cover.isEligibleCreatureBlocker(B, {attacker: A, target: T})` | `{eligible: false, reason: "deadStatus"}` etc. |
-
 | E19 | Old combat does not poison a restored token | Encounter 1: B defeated via the tracker (this also adds Dead). Remove the Dead status from B (token HUD). Create encounter 2 (it becomes active; encounter 1 stays stored with B defeated) | **Half Cover**. B is eligible. `game.combats.filter(c => c.active).length === 1` |
 | E20 | Current defeated combatant | Add B to the active encounter 2; tracker → B → Defeated | No Cover. Toggle it off and remove Dead → Half again |
 | E21 | Dead status, no relevant combat | No active combat (or B not in it); apply Dead via the token HUD | No Cover |
 | E22 | Macro-only defeated flag in the active combat | As E3, in the active encounter, without the Dead status | No Cover (`combatant defeated`) |
+| E23 | Tiny blocker, Medium target | *Creature Size Limits Cover* on (default). B = a pixie (Tiny), T Medium | No Cover. Console: `…: smaller than the target` |
+| E24 | Small blocker, Medium target | B = a Small creature (halfling), T Medium | No Cover (any smaller creature) |
+| E25 | Same size | B Medium, T Medium | Half Cover |
+| E26 | Larger blocker | B Large or Huge, T Medium | **Half** Cover (never more because it is larger) |
+| E27 | Large target | B Medium, T = L (Large) | No Cover from B |
+| E28 | Token override | Pixie's token → Provides Cover: Half (explicit, not Default) | Half Cover (the ruling overrides size). Set back to Default → No Cover |
+| E29 | Setting off | *Creature Size Limits Cover* off; repeat E23 | Half Cover (core rule). No reload needed |
+| E30 | Size changes live | With E23's setup, change the pixie actor's size to Medium (actor sheet) | Next check: Half Cover |
+| E31 | Attack card and native evaluation | Pixie between A and T; use an attack | Card shows No Cover for T; native/Midi AC unchanged |
 
 With Debug Logging **off**, none of these cases may print anything to the console.
 
@@ -154,7 +162,49 @@ Setup: *Show Cover on Attack Cards* and *Show No Cover on Attack Cards* on. Atta
 | C19 | AC regression (live bug) | Midi on. Goblin Minion (AC 12) behind half cover; *Debug Logging* on; use the Shortbow | **Before Attack**: card shows `Half Cover +2 AC` and `AC 12 → 14`, **never** `14 → 16`. Console: `Card AC | Goblin Minion`, `Base (dnd5e target) AC: 12 … Additional applied: 2 … Displayed: 12 -> 14`. Click Attack: Midi evaluates AC 14; the card still shows `12 → 14`. Console then reports `Usage-card descriptor AC now: 14; not used for display` (the value that caused the bug) |
 | C20 | Existing status + Pheeder | Give the goblin the dnd5e Half Cover status (AC shows 14); Pheeder half | Card `AC 14 → 14` is hidden (no change); Midi AC 14. With Pheeder three-quarters: `AC 14 → 17`, Midi 17 |
 | C21 | Layout | 1 target, then 3 targets; GM and player views | Level and bonus on one line; AC on its own line; GM select on its own full-width row (players: no empty row); several targets stack with names and a divider |
-| C18 | Experimental dnd5e results | Midi off; setting *Apply Cover to dnd5e Attack Results* on; T behind half cover; roll 16 | dnd5e's target list on the roll card: **miss**, AC 17. With the setting off: hit, AC 15 |
+| C18 | Native evaluation | Midi off; *Native dnd5e Attack Evaluation* on; T (AC 15) behind half cover; roll 16 | dnd5e's target list on the roll card: **miss**, AC 17. With the setting off: hit, AC 15. See *Native dnd5e Attack Integration* |
+
+### Native dnd5e Attack Integration
+
+Setup: **Midi-QOL disabled** (except ND19). Goblin Minion **G** (AC 12), attacker **A** with a Shortbow. *Debug Logging* on; each evaluated roll logs `The Pheeder Codex | Native Attack | Target: … Effective AC … Roll total … Result …`. To force totals, use the roll dialog's situational bonus, or run `CONFIG.Dice.randomUniform = () => 0` in the console for a natural 20, or `() => 0.99` for a natural 1. Foundry maps a face as `ceil((1 − r) × faces)`. Reload to restore random dice.
+
+| # | Case | Steps | Expected |
+|---|---|---|---|
+| ND1 | Setting off | *Native dnd5e Attack Evaluation* off; G behind half cover | Card shows Half Cover +2 AC. dnd5e's targets list uses AC 12 (unmodified). No blocking |
+| ND2 | No cover | Setting on; G in the open; roll 11 / 12 | Same results as plain dnd5e: 11 miss, 12 hit |
+| ND3 | Half | G behind half cover | Card `AC 12 → 14`. dnd5e list: 13 miss, 14 hit (AC 14 shown to the GM) |
+| ND4 | Three-quarters | | `12 → 17`. 16 miss, 17 hit |
+| ND5 | Total, single target | G fully behind a wall; click Attack | No roll dialog, no dice, no roll message, ammunition unchanged. Warning "Goblin Minion has Total Cover. The attack cannot be made." Card: `Total Cover` / `Attack blocked by cover` |
+| ND6 | GM override Total | G in the open; GM sets Total on the card; Attack | Blocked as ND5; card shows `GM` tag |
+| ND7 | GM override None | G fully behind a wall; GM sets No Cover; Attack | Roll proceeds against AC 12 |
+| ND8 | Ignore cover | A → Ignores Cover: Half; G behind half cover | Card shows the ignore note; dnd5e list uses AC 12 |
+| ND9 | Natural 20 vs half | Force a natural 20 with a low total | Hit |
+| ND10 | Natural 1 | Force a natural 1 with a high bonus | Miss |
+| ND11 | Total + natural 20 | Same as ND5 with a natural 20 forced | No roll occurs (blocked before dice) |
+| ND12 | Target moves | Card says Half; move G into the open; Attack | Card refreshes to No Cover; dnd5e list uses AC 12 |
+| ND13 | Existing dnd5e Half status | Give G the dnd5e Half Cover status (AC 14); Pheeder half | AC 14 (no double count). Pheeder three-quarters → 17 |
+| ND14 | Mixed targets | Target G1 (open), G2 (half), G3 (total); roll 13 | Roll happens. G1 hit (AC 12), G2 miss (AC 14), G3 row **Blocked by Total Cover** with a ban icon and no AC |
+| ND15 | All total | Two targets both behind walls | Cancelled as ND5 (notification lists both) |
+| ND16 | Visibility | Player attacks; dnd5e *Attack Roll Visibility* = `all` / `hideAC` / `none` | all: results and AC. hideAC: results, no AC (blocked rows show no AC). none: the player sees no targets list and no Pheeder result; the GM sees everything. Card AC line follows the same rule |
+| ND17 | Player-owned target | Player attacks a creature they own | The card shows `AC … → …` for that target even with visibility not `all` |
+| ND18 | Damage only | G behind total cover; click Damage | Damage rolls normally; nothing blocked or changed |
+| ND19 | Midi enabled | Enable Midi-QOL, reload; repeat ND3/ND5 | No native evaluation or blocking (Midi's own behavior with the Midi integration). Card: total cover says `Attacks automatically miss` |
+| ND20 | Midi disabled again | Disable Midi, reload | Native evaluation resumes (ND3/ND5 behave as above) |
+
+### Native dnd5e hit/miss regression (NR)
+
+Midi-QOL disabled, *Native dnd5e Attack Evaluation* on, Goblin Minion **G** at AC 12, *Debug Logging* on. For each case, check **both** places dnd5e shows a result: the check/cross on the attack total, and the collapsed **Targets** tray on the attack card (expand it). They must agree.
+
+The console should show `Native Attack | preRollAttackV2` with the Cover Context, `flags.dnd5e.targets[].ac: 12 -> 17` and the roll target option, then `Native Attack | Final roll message` with the created message's AC, roll total and expected result.
+
+| # | Case | Steps | Expected |
+|---|---|---|---|
+| NR1 | Half cover | G behind half cover (card: `AC 12 → 14`); roll 13, then 14 | 13 → **miss** (red cross on the total, tray "miss", AC 14). 14 → **hit** |
+| NR2 | Three-quarters (the reported failure) | G behind three-quarters (card: `AC 12 → 17`); roll 16, then 17 | 16 → **miss** in both places, AC 17. 17 → **hit** |
+| NR3 | No cover | G in the open; roll 12 | **Hit**, AC 12 unchanged |
+| NR4 | Existing dnd5e cover status | Give G the dnd5e Half Cover status (AC 14); Pheeder half → AC stays 14; Pheeder three-quarters → 17 | No double counting in either place |
+| NR5 | Total cover | G fully behind a wall; click Attack | No roll at all, notification, card says Attack blocked by cover |
+| NR6 | Mixed targets | Target G (open), a second at half cover, a third at total; roll 13 | Per-target results in the tray: hit / miss / **Blocked by Total Cover**. No check/cross on the total (dnd5e sets no roll target for several targets) |
 
 ### Workflow matrix
 

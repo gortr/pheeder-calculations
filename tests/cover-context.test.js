@@ -238,7 +238,7 @@ test("AC visibility mirrors dnd5e's attackRollVisibility rule", () => {
 test("presentation carries no identities", () => {
   const p = present(COVER.HALF, { showAc: true, baseAc: 15 });
   assert.deepEqual(Object.keys(p).sort(),
-    ["ac", "basis", "bonusText", "detected", "ignoreApplied", "level", "overridden", "total"]);
+    ["ac", "basis", "bonusText", "detected", "ignoreApplied", "level", "overridden", "total", "totalCoverState"]);
 });
 
 /* -------------------------------------------- */

@@ -66,6 +66,14 @@ export function registerCoverSettings() {
     default: COVER.HALF
   });
 
+  register(SETTINGS.COVER_CREATURE_SIZE, {
+    name: "PHEEDER.Settings.CoverCreatureSize.Name",
+    hint: "PHEEDER.Settings.CoverCreatureSize.Hint",
+    scope: "world",
+    type: Boolean,
+    default: true
+  });
+
   register(SETTINGS.COVER_TILES, {
     name: "PHEEDER.Settings.CoverTiles.Name",
     hint: "PHEEDER.Settings.CoverTiles.Hint",

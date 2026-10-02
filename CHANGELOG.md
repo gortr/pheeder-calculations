@@ -28,7 +28,20 @@
 - Midi: one-time GM notice recommending "Walls block ranged attacks: None".
 - API: `api.cover.context.get(message)`, `.resolve(message)`, `.setOverride(message, targetTokenUuid, level|null)`.
 
+- **Native dnd5e attack evaluation** (setting renamed from "Apply Cover to dnd5e Attack Results"; same key, off by default, never while Midi-QOL is active):
+  - Hit/miss uses cover-adjusted AC in dnd5e's own targets list, with dnd5e's critical, fumble and visibility rules.
+  - Attacks where every target has effective total cover are cancelled in `dnd5e.preRollAttackV2`, before dice and ammunition.
+  - Total-cover targets in mixed attacks are shown as "Blocked by Total Cover" (minimal flag `nativeAttack.blocked`, actor UUIDs only). No fake or infinite AC is written any more.
+  - Explicit result states HIT / MISS / BLOCKED_TOTAL_COVER / UNKNOWN (`dnd5e-attack-rules.js`).
+  - The card's total-cover line states how it is enforced ("Attack blocked by cover" / "Attacks automatically miss") instead of an AC.
+
+- **Creature size limits cover** (world setting, on by default): a creature only provides cover to targets of its own size or smaller, by dnd5e actor size (a Tiny pixie gives a Medium target no cover). A cover level set on the token overrides it; larger creatures never give more than their level. New exclusion reason `smallerThanTarget`.
+
+### Changed (pre-release)
+- The module ID stays `pheeder-calculations` permanently (the planned `pheeder-codex` rename is dropped). The stylesheet is now `styles/pheeder-calculations.css` and the attack card section class `pheeder-calculations-cover`.
+
 ### Fixed (pre-release)
+- Native dnd5e hit/miss ignoring cover: an AC 12 target with three-quarters cover (effective 17) still showed a 16 as a hit. dnd5e 5.3.3 judges an attack in two independent places, and only one was being set. The attack roll's `flags.dnd5e.targets[].ac` (targets tray) **and** `rollConfig.target` → `roll.options.target` (the check/cross on the attack total, which is what shows because the tray renders collapsed) now both receive the effective AC. `applyCoverToAttackMessage` owns both, and debug logging traces the Cover Context, the pending attack message before and after, and the final message.
 - Attack card AC shown as "14 → 16" for an AC 12 target with half cover. The card re-read the usage card's dnd5e target descriptors, which the Midi-QOL adapter had raised to the effective AC, so cover was counted twice. The Cover Context now owns `baseAC` (captured from dnd5e's descriptor at creation and from dnd5e's AC rule at attack time), and one shared rule, `reconcileTargetAC`, computes `effectiveAC` for the card, Midi, and native dnd5e. The context field `statusBonus` is renamed `existingCoverBonus` (old cards still read).
 - Attack card layout: stacked per-target blocks (level and bonus, AC line, ignore note, GM override on its own row).
 

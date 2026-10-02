@@ -7,7 +7,7 @@ Directional, not a promise.
 - [x] Wall, token and tile cover; center and corner modes; ignore-cover
 - [x] Chat report with GM override; debug drawing
 - [ ] Manual validation on 13.351 / dnd5e 5.3.3 (see TESTING.md)
-- [ ] Creature size affecting the cover a creature provides (optional setting)
+- [x] Creature size affecting the cover a creature provides (world setting, on by default)
 - [ ] Optional "apply to target" GM action using dnd5e's `coverHalf` / `coverThreeQuarters` / `coverTotal` statuses
 - [ ] Automatic application during attack rolls via `dnd5e.preRollAttack` (only if it can be done per-target and per-roll)
 

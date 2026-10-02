@@ -14,10 +14,11 @@ import { log } from "../core/logger.js";
 import { COVER, COVER_LABELS } from "./rules.js";
 import { canSeeTargetAc, presentEntry } from "./cover-context.js";
 import {
-  buildCoverContext, dnd5eTargetAC, getCoverContext, getResolvedCover, resolveAttackerToken, setCardOverride
+  buildCoverContext, dnd5eTargetAC, getCoverContext, getResolvedCover, resolveAttackerToken, setCardOverride,
+  totalCoverEnforcement, TOTAL_COVER_ENFORCEMENT
 } from "./context-service.js";
 
-const SECTION_CLASS = "pheeder-codex-cover";
+const SECTION_CLASS = "pheeder-calculations-cover";
 
 const LEVEL_CLASS = Object.freeze({
   [COVER.NONE]: "none",
@@ -149,7 +150,13 @@ function buildTarget(message, resolved, display, { gmControls, showName, name })
   }
   item.append(line);
 
-  if ( display.ac && (display.ac.effective !== null) && (display.ac.effective !== display.ac.base) ) {
+  if ( display.totalCoverState ) {
+    const key = display.totalCoverState === TOTAL_COVER_ENFORCEMENT.BLOCK
+      ? "PHEEDER.Cover.Card.AttackBlocked"
+      : "PHEEDER.Cover.Card.AutoMiss";
+    item.append(el("div", "pheeder-cover-sub pheeder-cover-blocked", game.i18n.localize(key)));
+  }
+  else if ( display.ac && (display.ac.effective !== null) && (display.ac.effective !== display.ac.base) ) {
     item.append(el("div", "pheeder-cover-sub pheeder-cover-ac",
       game.i18n.format("PHEEDER.Cover.Card.AC", { base: display.ac.base, effective: display.ac.effective })));
   }
@@ -207,13 +214,14 @@ function onRenderChatMessage(message, html) {
     try { attackRollVisibility = game.settings.get("dnd5e", "attackRollVisibility"); } catch { /* keep "none" */ }
     const gmControls = game.user.isGM && getSetting(SETTINGS.COVER_OVERRIDE_CONTROLS);
     const showName = context.targets.length > 1;
+    const enforcement = totalCoverEnforcement();
     const list = el("ul", "pheeder-cover-targets unlist");
     for ( const resolved of getResolvedCover(message).values() ) {
       const targetActor = fromUuidSync(resolved.targetActorUuid ?? "", { strict: false });
       const showAc = canSeeTargetAc({ isGM: game.user.isGM, attackRollVisibility, ownsTarget: !!targetActor?.isOwner });
       const name = displayTokenName(fromUuidSync(resolved.targetTokenUuid, { strict: false }));
       logCardAC(message, resolved, name, showAc);
-      const display = presentEntry(resolved, { showNone: showNone || gmControls, showAc });
+      const display = presentEntry(resolved, { showNone: showNone || gmControls, showAc, totalCoverEnforcement: enforcement });
       if ( display ) list.append(buildTarget(message, resolved, display, { gmControls, showName, name }));
     }
     if ( !list.childElementCount ) return;

@@ -77,7 +77,8 @@ The decision is `evaluateCreatureBlocker(state)` in `creature-eligibility.js`, a
 | 3 | Actor has the `CONFIG.specialStatusEffects.DEFEATED` status (`"dead"` in dnd5e 5.3.3) | excluded |
 | 4 | This token's Combatant (same token and scene ID) in the **active** encounter has `isDefeated` | excluded |
 | 5 | `system.attributes.death.failure >= 3` and HP is 0 | excluded |
-| 6 | Otherwise (including GM-hidden living creatures) | eligible at the flag level (1-3), or the world default |
+| 6 | *Creature Size Limits Cover* on, **no** `cover.value` flag set, and the creature's size is smaller than the target's | excluded (`smallerThanTarget`) |
+| 7 | Otherwise (including GM-hidden living creatures) | eligible at the flag level (1-3), or the world default |
 
 **Relevant combat.** Only a combat with `Combat#active === true` counts (`isDefeatedInActiveCombat`, pure and tested). The server keeps at most one active combat per world (`dist/database/documents/combat.mjs` deactivates the others on create and update). The tracker's create and cycle buttons and a token's combat toggle all activate the encounter they touch. So "active" means the encounter being run now, and it is the same on every client. Not used:
 
@@ -88,6 +89,15 @@ The decision is `evaluateCreatureBlocker(state)` in `creature-eligibility.js`, a
 A defeated Combatant left over in an inactive or old encounter therefore has **no** effect. Persistent death is the actor's Dead status, which rule 3 checks regardless of combat.
 
 Death and defeat are checked before a configured level is used, so an old "Three-Quarters" flag on a corpse cannot bring it back as cover.
+
+**Creature size (rule 6).** A creature only shields targets of its own size or smaller. The core rules (2014 and 2024) let any creature provide half cover, so this is a world setting, *Creature Size Limits Cover* (`cover.creatureSize`, default on).
+
+- **Sizes** are the actors' `system.traits.size`, ranked by position in `CONFIG.DND5E.actorSizes` (tiny, sm, med, lg, huge, grg), which is how dnd5e compares sizes itself. Token dimensions are not used, because Small and Medium tokens are both one square.
+- **Compared with the target**, the creature the cover protects, not the attacker.
+- **A configured `cover.value` overrides it.** Any explicit level on the token (or its prototype) is a GM ruling, so the rule applies only to tokens left at *Default*. An explicit *No Cover* still excludes the token under rule 2.
+- **No size bonus.** A larger creature never provides more than its level: a Huge creature in front of a Medium target still gives the default half cover.
+- **Unknown sizes** (no actor, or a size key dnd5e does not list) never exclude. Without a target (`isEligibleCreatureBlocker(token)` with no context) the rule cannot apply.
+- Death and defeat are reported first, so a dead pixie is logged as dead, not as too small.
 
 Signals that are deliberately **not** used:
 
@@ -252,6 +262,49 @@ existingCoverBonus dnd5e status cover already inside baseAC (system.attributes.a
 
 ### Integrations
 
-- **Native dnd5e** (`dnd5e-attack.js`, `dnd5e.preRollAttackV2`): refreshes the context (updating the card if it changed). With the experimental setting on, and only when Midi-QOL is **not active**, it adjusts the roll message's `flags.dnd5e.targets[].ac` using `computeDescriptorAdjustment` (the same status reconciliation as the Midi adapter). Total cover becomes `null`, dnd5e's own value. The roll, attack bonus, actor and usage card are untouched. Because of dnd5e's `null` quirk (item 7), total cover still shows as a hit in dnd5e's list; preventing the attack would need fragile interception, so it is deferred.
+- **Native dnd5e** (`dnd5e-attack.js`, `dnd5e.preRollAttackV2`): always refreshes the context. Evaluation is described in *Native dnd5e attack evaluation* below.
 - **Midi-QOL** (`midi-qol.js`): claims attack resolution, so the native adapter steps aside. At `preCheckHits` it refreshes the context of `workflow.itemCardUuid` for `workflow.targets` and awaits the card update, then applies each target's resolved **effective** cover to Midi's descriptors as before. Card, Midi and native all read the same context.
 - **Damage:** nothing listens to damage rolls. Clicking Damage without Attack changes nothing.
+
+## Native dnd5e attack evaluation
+
+### dnd5e 5.3.3 attack lifecycle (source findings)
+
+| Step | Where | Notes |
+|---|---|---|
+| Attack button / auto-trigger after use | `AttackActivity#_triggerSubsequentActions` → `rollAttack({event}, {}, {data: {"flags.dnd5e.originatingMessage": id}})`; button click → `rollAttack({event})` | The activity's own consumption (uses, slots) already happened in `Activity#use` |
+| Roll message config | `rollAttack` | `data.flags.dnd5e = {...messageFlags, messageType: "roll", roll: {type: "attack"}}`. `messageFlags.targets = getTargetDescriptors()` for the targets **at roll time**: `[{name, img, uuid: actor UUID, ac}]`, one per actor (a Map), `ac = ac.value`, or `null` under a `coverTotal` status |
+| `dnd5e.preRollAttack` / **`dnd5e.preRollAttackV2`**`(config, dialog, message)` | `BasicRoll.buildConfigure` (`Hooks.call`, synchronous) | Returning `false` makes `buildConfigure` return `[]`. `rollAttack` then `return null`s **before** ammunition, the `last` flag, `rollAttackV2`, or any message. No dice are rolled |
+| Dialog → `dnd5e.postRollConfiguration` → evaluate | `buildConfigure` / `buildEvaluate` | Midi captures descriptors here (irrelevant natively) |
+| Message | `buildPost` → `D20Roll.toMessage` | `originatingMessage` from `config.event`'s `[data-message-id]` if not given |
+| `dnd5e.rollAttack` / **`dnd5e.rollAttackV2`**`(rolls, {subject, ammoUpdate})` | `rollAttack` | Then ammunition, then `dnd5e.postRollAttack(rolls, {subject})` |
+| Hit/miss (1): targets tray | `ChatMessage5e#_enrichAttackTargets` | Tray built only if `isGM \|\| attackRollVisibility !== "none"`. Per descriptor `isMiss = !attackRoll.isCritical && ((attackRoll.total < ac) \|\| attackRoll.isFumble)`. AC blanked unless `isGM \|\| visibility === "all"`. `null` AC shows ∞ but counts as **hit** (`total < null` is false) |
+| Hit/miss (2): the icon on the total | `rollAttack` line ~28466 → `rollConfig.target` → `BasicRoll.fromConfig` (`config.options.target ??= process.target`) → `D20Roll#isSuccess`/`isFailure` → `ChatMessage5e#_highlightCriticalSuccessFailure` (gates on the d20's mirrored `options.target`, line ~78991) | **Captured before `preRollAttackV2`**, and only when there is exactly one target. The tray is rendered collapsed, so this check/cross is the result a GM normally sees |
+| Critical / fumble | `D20Roll#isCritical`/`isFumble` → `d20.isCriticalSuccess`/`isCriticalFailure` | `D20Die#total` (the **kept** die after `kh`/`kl`) vs `options.criticalSuccess` (activity `criticalThreshold`) / `criticalFailure` (1) |
+| `attackRollVisibility` | world setting, default `"none"` | `all`: results and AC to everyone. `hideAC`: results, no AC. `none`: GM only |
+| Damage | `DamageApplicationElement` | Uses `flags.dnd5e.targets` for membership only; hit/miss is display-only in 5.3.3 |
+
+### Behavior (setting on, Midi-QOL not active)
+
+On `preRollAttackV2`, after refreshing the Cover Context for the current targets (overrides kept, ignore-cover applied, no second calculation):
+
+1. `planNativeAttack(resolved)`:
+   - **no targets:** nothing (a normal roll);
+   - **every target effective Total:** `return false` (cancel) plus a notification;
+   - **otherwise:** the actor UUIDs whose strongest cover is Total are listed as blocked.
+2. `applyCoverToAttackMessage` sets **both** result paths on this roll (never the usage card, which is a different
+   message): each non-blocked descriptor of `message.data.flags.dnd5e.targets` gets `ac = reconcileTargetAC(...)`
+   via `computeDescriptorAdjustment` (the rule shared with the card and Midi), and `config.target` gets the same
+   effective AC whenever dnd5e would set one (exactly one, non-blocked target with a known AC). dnd5e then judges
+   hit/miss itself in both places.
+
+   > **Fixed defect:** originally only the descriptors were set. Because the targets tray is collapsed by default,
+   > the visible result came from `options.target`, which dnd5e had already captured from the *uncovered* AC. An
+   > AC 12 target with three-quarters cover showed `AC 12 → 17` on the card while a 16 still displayed as a hit.
+3. Blocked descriptors keep their real AC. `flags.<module>.nativeAttack.blocked` lists them, and on render (`dnd5e.renderChatMessage`) their tray row becomes **Blocked by Total Cover**: no AC, a ban icon, `miss` styling. Because dnd5e builds the tray only for permitted viewers, this never shows more than dnd5e would.
+
+`evaluateAttackAgainstTarget` is dnd5e's rule with total cover decided first (so a critical cannot pierce it). It gives HIT / MISS / BLOCKED_TOTAL_COVER / UNKNOWN and is used for tests and debug logging. dnd5e's own tray remains the display, so there is no second result card.
+
+**Limitation:** dnd5e 5.3.3 has one roll per attack and no supported per-target exclusion. In a mixed attack, the total-cover target stays in the roll's `flags.dnd5e.targets` (for example, for the damage tray's "targeted" list), and "Blocked" is presentational. The user's targets are never changed.
+
+**Never with Midi-QOL:** `nativeAttackActive` is false whenever Midi-QOL is active, whatever its Pheeder integration setting, because Midi copies these descriptors into its workflow. When the Midi integration is active it also claims attack resolution, so this adapter does not even refresh.

@@ -3,7 +3,7 @@ import { getSetting } from "../settings.js";
 import { log } from "../core/logger.js";
 import { COVER, normalizeCoverLevel } from "./rules.js";
 import {
-  CREATURE_EXCLUSIONS, CREATURE_EXCLUSION_TEXT, evaluateCreatureBlocker, isDefeatedInActiveCombat
+  CREATURE_EXCLUSIONS, CREATURE_EXCLUSION_TEXT, evaluateCreatureBlocker, isDefeatedInActiveCombat, sizeRank
 } from "./creature-eligibility.js";
 import { isConcealedFromUser } from "./visibility.js";
 import { boundsOfPoints, insetRect, rectCorners, rotatedRectPolygon, segmentPolygonTest } from "./geometry.js";
@@ -104,11 +104,23 @@ function hasDefeatedCombatant(token) {
 }
 
 /**
+ * A token's creature size rank: its actor's `system.traits.size` within dnd5e's ordered `CONFIG.DND5E.actorSizes`
+ * (tiny → gargantuan). The actor size is used, not the token's dimensions, because Small and Medium tokens are both
+ * one square. Null when the token has no actor or an unknown size.
+ * @param {Token|null|undefined} token
+ * @returns {number|null}
+ */
+function creatureSizeRank(token) {
+  return sizeRank(token?.actor?.system?.traits?.size, Object.keys(CONFIG.DND5E?.actorSizes ?? {}));
+}
+
+/**
  * Read the Foundry and dnd5e state relevant to creature-cover eligibility.
  * - Dead status: `CONFIG.specialStatusEffects.DEFEATED` ("dead" in dnd5e 5.3.3) in `actor.statuses`. This works
  *   out of combat, and also catches maximum exhaustion, whose effect implies the dead status.
  * - Death saves: `system.attributes.death.failure >= 3` while HP is 0. dnd5e records the failures but applies no
  *   status. HP is only a guard against stale counters here, never a death test by itself.
+ * - Sizes: this creature's and the target's (`creatureSizeRank`). Without a target the size rule cannot apply.
  * @param {Token} token
  * @param {{attacker?: Token, target?: Token}} [context]
  * @returns {import("./creature-eligibility.js").CreatureBlockerState}
@@ -125,7 +137,10 @@ export function getCreatureBlockerState(token, { attacker, target } = {}) {
     defaultLevel: normalizeCoverLevel(getSetting(SETTINGS.COVER_TOKEN_DEFAULT), COVER.HALF),
     hasDeadStatus: !!actor?.statuses?.has(CONFIG.specialStatusEffects.DEFEATED),
     combatantDefeated: hasDefeatedCombatant(token),
-    deathSavesFailed: ((death?.failure ?? 0) >= 3) && Number.isFinite(hp) && (hp <= 0)
+    deathSavesFailed: ((death?.failure ?? 0) >= 3) && Number.isFinite(hp) && (hp <= 0),
+    sizeRule: !!getSetting(SETTINGS.COVER_CREATURE_SIZE),
+    blockerSize: creatureSizeRank(token),
+    targetSize: creatureSizeRank(target)
   };
 }
 

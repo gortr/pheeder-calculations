@@ -19,7 +19,7 @@ Other versions may work but are untested.
 
 - Calculates cover (none, half, three-quarters, total) from one or more attackers to one or more targets.
 - **Walls** use Foundry's own collision test, so open doors, one-way walls, limited (terrain/window) walls, and proximity thresholds behave exactly as they do for vision.
-- **Creatures** between attacker and target provide cover (half by default, configurable per token). Dead or defeated creatures never provide cover.
+- **Creatures** between attacker and target provide cover (half by default, configurable per token). Dead or defeated creatures never provide cover, and by default a creature smaller than the target does not either (a Tiny pixie gives a Medium target no cover).
 - **Tiles** provide cover only when you give them a cover level.
 - **Two modes**:
   - **Center**: lines from the center of the attacker's space. This is the faster default.
@@ -39,7 +39,7 @@ The calculator never changes attack rolls or actor data. Cover reaches hit check
 
 Manifest URL: *to be published*.
 
-The module ID is currently `pheeder-calculations`, matching the repository folder, because Foundry requires the ID to equal the folder name. It will become `pheeder-codex` when the folder and repository are renamed.
+The module ID is `pheeder-calculations`, matching the repository folder, because Foundry requires the ID to equal the folder name.
 
 For development, link the repository into your Foundry data folder under the module ID:
 
@@ -73,6 +73,8 @@ Setting a token's **Provides Cover** to *No Cover* excludes it entirely, which i
 - is marked **Defeated** in any combat encounter, or
 - has three failed death saves at 0 HP.
 
+**Creature size.** With *Creature Size Limits Cover* on (the default), a creature only provides cover to targets of its own size or smaller, using each actor's dnd5e size. A Tiny pixie gives a Medium target no cover, a Small halfling gives a Medium human none, and a Medium human gives a Large ogre none. Creatures never provide more than their configured level because they are larger: a Huge creature in front of a Medium target still gives half cover. Choosing a cover level on the token itself (anything except *Default*) is a ruling that overrides the size rule. Turn the setting off for the core rule, where any creature provides cover.
+
 Only the **active** combat encounter counts for "Defeated". A defeated entry left over in an old encounter does not keep a revived creature out. Zero hit points, Unconscious, Prone and similar conditions do **not** exclude a creature.
 
 **GM-hidden creatures** still occupy space. They block in the GM's checks, and in reports that players can read they appear only as a generic *Obstruction*. A player's own check leaves them out entirely, as if they were not there, so nothing about them leaks. The GM can correct the player's result with the override buttons.
@@ -93,7 +95,20 @@ automatic detection  or  GM override (a ruling on the physical cover)
 - **GMs** get a small selector per target: *Automatic*, *No Cover*, *Half*, *Three-Quarters*, *Total*. An override applies to that attack only. *Automatic* removes it and recalculates immediately.
 - **When the attack is rolled**, automatic cover is recalculated for the current targets (tokens may have moved). GM overrides are kept.
 - **Used without a target**, the card shows no cover section. Targeting and then clicking Attack adds it.
-- **Without Midi-QOL**, the optional world setting *Apply Cover to dnd5e Attack Results (Experimental)* makes dnd5e's own hit/miss list on the attack roll card account for cover. It changes only that attack's target AC, never the roll. dnd5e itself shows total cover as a hit in that list; the cover section still says *Total Cover*.
+- **Without Midi-QOL**, see *Native dnd5e attack evaluation* below.
+
+### Native dnd5e attack evaluation (without Midi-QOL)
+
+*Experimental: total cover handling is not yet validated in play.*
+
+The world setting **Native dnd5e Attack Evaluation** (off by default; ignored while Midi-QOL is active):
+
+- **Hit/miss:** both places dnd5e shows a result (the check or cross on the attack total, and its targets list on the attack roll card) judge each target against its cover-adjusted AC (for example AC 12 + half cover → 14). It uses dnd5e's own rules: a critical hits, a natural 1 misses, and the kept die counts with advantage or disadvantage. dnd5e's *Attack Roll Visibility* still decides who sees results and AC. The roll, attack bonus and actors are never changed.
+- **Total cover:** if **every** target has effective total cover, the attack is stopped before any dice are rolled or ammunition is spent, with a notification (for example "Goblin has Total Cover. The attack cannot be made."). In a mixed attack, the roll goes ahead for the other targets, and targets with total cover are shown as **Blocked by Total Cover** in dnd5e's list, never as hit.
+- **The card** says *Attack blocked by cover* for total cover while this is on. With Midi-QOL it says *Attacks automatically miss*.
+- **Unaffected:** Damage is never changed or blocked.
+
+With the setting off, cover is only displayed.
 
 ### Settings
 
@@ -104,11 +119,12 @@ automatic detection  or  GM override (a ruling on the physical cover)
 | Walls That Block | world | Sight |
 | Creatures Provide Cover | world | on |
 | Default Creature Cover | world | Half |
+| Creature Size Limits Cover | world | on |
 | Tiles Provide Cover | world | on |
 | Show Cover on Attack Cards | world | on |
 | Show No Cover on Attack Cards | world | on |
 | GM Cover Overrides (cards and reports) | world | on |
-| Apply Cover to dnd5e Attack Results (Experimental) | world | off (no effect while Midi-QOL is active) |
+| Native dnd5e Attack Evaluation | world | off (no effect while Midi-QOL is active) |
 | Report Visibility | client | Me and the GM |
 | Check When Targeting | client | off |
 | Draw Cover Lines | client | off |
@@ -145,8 +161,7 @@ Limitations: attack rolls only; Dexterity-save cover is not integrated yet. Noth
 ## Known limitations
 
 - **2D only.** Token and wall elevation are ignored. Wall-height style modules are not integrated.
-- **No automatic roll changes without Midi-QOL.** Outside the experimental Midi-QOL integration, cover is reported but not applied to rolls. Native dnd5e roll integration is planned. Dexterity saves are not integrated anywhere yet. See [docs/COVER-DESIGN.md](docs/COVER-DESIGN.md).
-- Creature cover does not yet consider creature size (a Tiny creature blocks like any other). Set per-token values where it matters.
+- **Native dnd5e evaluation is opt-in and experimental.** dnd5e 5.3.3 has one roll per attack and no per-target exclusion, so in a mixed attack a total-cover target is marked *Blocked* in dnd5e's list rather than removed from the attack. Dexterity saves are not integrated anywhere yet. See [docs/COVER-DESIGN.md](docs/COVER-DESIGN.md).
 - The report is a snapshot: moving tokens afterwards does not update it.
 
 ## Documentation

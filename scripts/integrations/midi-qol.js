@@ -23,7 +23,9 @@ import { getSetting } from "../settings.js";
 import { log } from "../core/logger.js";
 import { getCoverLabel } from "../cover/cover-service.js";
 import { resolveCoverContext } from "../cover/cover-context.js";
-import { claimAttackResolution, coverBonuses, refreshMessageCoverContext } from "../cover/context-service.js";
+import {
+  claimAttackResolution, coverBonuses, refreshMessageCoverContext, setTotalCoverEnforcer, TOTAL_COVER_ENFORCEMENT
+} from "../cover/context-service.js";
 import { COVER } from "../cover/rules.js";
 import {
   checkMidiSupport, computeDescriptorAdjustment, hasConflictingMidiCover, hasMidiWallsBlockRange, MIDI_MODULE_ID,
@@ -249,6 +251,9 @@ export const MidiQOLIntegration = Object.freeze({
       return false;
     }
     claimAttackResolution(MIDI_MODULE_ID);
+    // Midi turns total cover (Infinity AC) into an automatic miss, even on a critical. The conflict check can still
+    // make Pheeder abstain, in which case Midi's own provider decides.
+    setTotalCoverEnforcer(() => (hasConflictingMidiCover(midiCoverCalculation()) ? null : TOTAL_COVER_ENFORCEMENT.AUTO_MISS));
     Hooks.on("midi-qol.preCheckHits", onPreCheckHits);
     Hooks.on("midi-qol.hitsChecked", onHitsChecked);
     Hooks.once("ready", () => {

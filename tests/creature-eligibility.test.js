@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  CREATURE_EXCLUSIONS as X, evaluateCreatureBlocker, isDefeatedInActiveCombat
+  CREATURE_EXCLUSIONS as X, evaluateCreatureBlocker, isDefeatedInActiveCombat, sizeRank
 } from "../scripts/cover/creature-eligibility.js";
 import { COVER, evaluateCover } from "../scripts/cover/rules.js";
 import { insetRect, insetToward, rectCells, rectCenter, rectCorners, segmentPolygonTest } from "../scripts/cover/geometry.js";
@@ -173,4 +173,75 @@ test("scenario: dead and living creatures between; the dead one never reaches th
   assert.deepEqual(r.blockerIds, ["orc"]);
   assert.equal(r.level, COVER.HALF); // the corpse's stale total-cover flag has no effect
   assert.ok(r.rays.every(ray => ray.blockers.every(b => b.id !== "corpse")));
+});
+
+/* -------------------------------------------- */
+/*  Creature size                               */
+/* -------------------------------------------- */
+
+/** dnd5e 5.3.3 `Object.keys(CONFIG.DND5E.actorSizes)`, smallest first. */
+const SIZES = ["tiny", "sm", "med", "lg", "huge", "grg"];
+const sized = (blocker, target, overrides = {}) => living({
+  sizeRule: true, blockerSize: sizeRank(blocker, SIZES), targetSize: sizeRank(target, SIZES), ...overrides
+});
+
+test("sizeRank follows dnd5e's size order; unknown sizes are null", () => {
+  assert.equal(sizeRank("tiny", SIZES), 0);
+  assert.equal(sizeRank("grg", SIZES), 5);
+  assert.equal(sizeRank("colossal", SIZES), null);
+  assert.equal(sizeRank(undefined, SIZES), null);
+});
+
+test("size: a Tiny pixie gives a Medium target no cover", () => {
+  assert.equal(evaluateCreatureBlocker(sized("tiny", "med")).reason, X.SMALLER_THAN_TARGET);
+});
+
+test("size: any smaller creature gives no cover (Small vs Medium, Medium vs Large)", () => {
+  assert.equal(evaluateCreatureBlocker(sized("sm", "med")).reason, X.SMALLER_THAN_TARGET);
+  assert.equal(evaluateCreatureBlocker(sized("med", "lg")).reason, X.SMALLER_THAN_TARGET);
+});
+
+test("size: same size or larger covers, still capped at the default (half)", () => {
+  assert.deepEqual(evaluateCreatureBlocker(sized("med", "med")), { eligible: true, level: COVER.HALF });
+  assert.deepEqual(evaluateCreatureBlocker(sized("tiny", "tiny")), { eligible: true, level: COVER.HALF });
+  assert.deepEqual(evaluateCreatureBlocker(sized("huge", "med")), { eligible: true, level: COVER.HALF });
+});
+
+test("size: a cover level configured on the token overrides the size rule", () => {
+  assert.deepEqual(evaluateCreatureBlocker(sized("tiny", "med", { configuredLevel: COVER.HALF })),
+    { eligible: true, level: COVER.HALF });
+});
+
+test("size: configured No Cover still wins, with its own reason", () => {
+  assert.equal(evaluateCreatureBlocker(sized("tiny", "med", { configuredLevel: 0 })).reason, X.CONFIGURED_NONE);
+});
+
+test("size: death and defeat are reported before size", () => {
+  assert.equal(evaluateCreatureBlocker(sized("tiny", "med", { hasDeadStatus: true })).reason, X.DEAD_STATUS);
+});
+
+test("size: setting off restores the core rule (any creature covers)", () => {
+  assert.deepEqual(evaluateCreatureBlocker(sized("tiny", "grg", { sizeRule: false })),
+    { eligible: true, level: COVER.HALF });
+});
+
+test("size: unknown blocker or target size never excludes", () => {
+  assert.equal(evaluateCreatureBlocker(sized(undefined, "med")).eligible, true);
+  assert.equal(evaluateCreatureBlocker(sized("tiny", undefined)).eligible, true);
+});
+
+test("scenario: pixie and orc between a Medium attacker and target; only the orc blocks", () => {
+  const creatures = [
+    { id: "pixie", rect: tokenRect(1, 0), state: sized("tiny", "med") },
+    { id: "orc", rect: tokenRect(2, 0), state: sized("med", "med") }
+  ];
+  const r = runCenter(tokenRect(0, 0), tokenRect(3, 0), creatures);
+  assert.deepEqual(r.blockerIds, ["orc"]);
+  assert.equal(r.level, COVER.HALF);
+});
+
+test("scenario: pixie alone between gives no cover", () => {
+  const r = runCenter(tokenRect(0, 0), tokenRect(2, 0), [{ id: "pixie", rect: tokenRect(1, 0), state: sized("tiny", "med") }]);
+  assert.equal(r.level, COVER.NONE);
+  assert.deepEqual(r.blockerIds, []);
 });
