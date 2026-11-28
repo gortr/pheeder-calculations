@@ -41,8 +41,8 @@
     }
   ],
   "url": "",
-  "manifest": "",
-  "download": "",
+  "manifest": "https://github.com/gortr/pheeder-calculations.git",
+  "download": "https://github.com/gortr/pheeder-calculations.git",
   "license": "LICENSE",
   "readme": "README.md",
   "changelog": "CHANGELOG.md"
