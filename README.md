@@ -172,6 +172,10 @@ Limitations: attack rolls only; Dexterity-save cover is not integrated yet. Noth
 - [Manual test plan](docs/TESTING.md)
 - [Roadmap](docs/ROADMAP.md)
 
+## How it was built
+
+The Pheeder Codex was built with Claude Code (Anthropic's AI coding agent, used in VS Code) working under my direction. I defined the features and rules interpretations, reviewed the changes, and test the module against the [manual test plan](docs/TESTING.md) and in my own games. Issues and pull requests are read and answered by me.
+
 ## Credits
 
 Inspired by the Simbul's modules maintained by [VTT Lair](https://github.com/vtt-lair), originally part of DnD5e Helpers. No source code from those modules is included; behavior was studied and reimplemented.
