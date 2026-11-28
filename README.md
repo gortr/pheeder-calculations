@@ -178,4 +178,4 @@ Inspired by the Simbul's modules maintained by [VTT Lair](https://github.com/vtt
 
 ## License
 
-[MIT](LICENSE) © Rygol Gosan
+[MIT](LICENSE) © Rigoberto Gort
